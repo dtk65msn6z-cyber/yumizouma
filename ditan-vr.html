@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>高一语文必修上《我与地坛》· 360° VR 全景课件</title>
+<style>
+  :root{
+    --ink:#1b1613;
+    --paper:#f5efe2;
+    --gold:#c8a24a;
+    --gold-soft:#e8d9ac;
+    --seal:#9c3a2f;
+    --panel:rgba(24,19,15,.86);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d0b09;color:var(--paper);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;}
+  #scene.grabbing{cursor:grabbing;}
+  .vignette{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%);}
+  /* 顶部标题 */
+  header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;
+    justify-content:space-between;padding:18px 26px;
+    background:linear-gradient(to bottom,rgba(10,8,6,.78),transparent);pointer-events:none;}
+  .title-wrap{pointer-events:auto;}
+  .kicker{font-size:12px;letter-spacing:3px;color:var(--gold-soft);opacity:.85;}
+  h1{font-size:23px;font-weight:600;letter-spacing:2px;margin-top:3px;
+    text-shadow:0 2px 12px rgba(0,0,0,.7);}
+  h1 .seal{display:inline-block;vertical-align:middle;background:var(--seal);color:#fff;
+    font-size:12px;padding:2px 7px;border-radius:3px;margin-left:8px;letter-spacing:0;}
+  .hint-top{font-size:13px;color:#f0e6cf;opacity:.85;text-align:right;line-height:1.7;
+    text-shadow:0 1px 8px rgba(0,0,0,.8);}
+  /* 加载 */
+  #loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;background:#12100d;transition:opacity .6s;}
+  #loading.hide{opacity:0;pointer-events:none;}
+  .ring{width:54px;height:54px;border:3px solid rgba(200,162,74,.25);
+    border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #loading p{margin-top:18px;font-size:14px;letter-spacing:2px;color:var(--gold-soft);}
+  #loading .sub{font-size:12px;color:#8c8072;margin-top:6px;letter-spacing:1px;}
+  /* 热点 */
+  .hotspot{position:fixed;z-index:8;width:34px;height:34px;transform:translate(-50%,-50%);
+    cursor:pointer;pointer-events:auto;}
+  .hotspot .dot{position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff8e2,var(--gold) 60%,#8a6a20);
+    border:2px solid rgba(255,255,255,.85);
+    box-shadow:0 0 0 4px rgba(200,162,74,.22),0 2px 14px rgba(0,0,0,.6);
+    transition:transform .2s;}
+  .hotspot .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:700;color:#3a2a10;}
+  .hotspot .pulse{position:absolute;inset:-6px;border-radius:50%;
+    border:2px solid rgba(232,217,172,.75);animation:pulse 2.4s ease-out infinite;}
+  @keyframes pulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+  .hotspot:hover .dot{transform:scale(1.18);}
+  .hotspot.hidden{display:none;}
+  .hotspot .label{position:absolute;left:44px;top:50%;transform:translateY(-50%);
+    white-space:nowrap;font-size:13px;padding:4px 10px;border-radius:4px;
+    background:var(--panel);border:1px solid rgba(200,162,74,.4);
+    opacity:0;transition:opacity .2s;pointer-events:none;}
+  .hotspot:hover .label{opacity:1;}
+  /* 知识点弹窗 */
+  #card{position:fixed;z-index:20;right:26px;top:50%;transform:translateY(-50%) translateX(20px);
+    width:min(400px,90vw);max-height:78vh;overflow:auto;opacity:0;pointer-events:none;
+    background:var(--panel);backdrop-filter:blur(10px);
+    border:1px solid rgba(200,162,74,.5);border-radius:10px;
+    box-shadow:0 18px 60px rgba(0,0,0,.6);transition:.35s;}
+  #card.show{opacity:1;pointer-events:auto;transform:translateY(-50%) translateX(0);}
+  .card-head{padding:18px 22px 14px;border-bottom:1px solid rgba(200,162,74,.25);
+    background:linear-gradient(135deg,rgba(200,162,74,.14),transparent);}
+  .card-tag{display:inline-block;font-size:11px;letter-spacing:2px;color:var(--gold);
+    border:1px solid var(--gold);border-radius:3px;padding:2px 8px;margin-bottom:9px;}
+  #card h2{font-size:20px;font-weight:600;letter-spacing:1px;line-height:1.4;}
+  .card-body{padding:18px 22px 24px;font-size:14.5px;line-height:1.95;color:#e9dfca;}
+  .card-body .quote{display:block;margin:14px 0;padding:12px 16px;
+    border-left:3px solid var(--gold);background:rgba(200,162,74,.08);
+    color:#f4e9c8;font-family:"STKaiti","KaiTi",serif;font-size:15.5px;line-height:1.8;}
+  .card-body .note{color:#b9ab92;font-size:13px;}
+  .card-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border:0;
+    border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:18px;
+    cursor:pointer;line-height:30px;text-align:center;}
+  .card-close:hover{background:rgba(255,255,255,.22);}
+  /* 底部工具条 */
+  .toolbar{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:15;
+    display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:40px;
+    background:var(--panel);border:1px solid rgba(200,162,74,.35);backdrop-filter:blur(8px);
+    box-shadow:0 8px 30px rgba(0,0,0,.5);}
+  .toolbar button{font:inherit;font-size:13px;color:#efe4cb;cursor:pointer;
+    background:rgba(255,255,255,.07);border:1px solid rgba(200,162,74,.3);
+    padding:9px 15px;border-radius:30px;white-space:nowrap;transition:.2s;}
+  .toolbar button:hover{background:rgba(200,162,74,.28);}
+  .toolbar button.active{background:var(--gold);color:#2a1e0c;border-color:var(--gold);font-weight:600;}
+  .toolbar .sep{width:1px;height:22px;background:rgba(200,162,74,.3);margin:0 2px;}
+  /* 知识点清单 */
+  #listPanel{position:fixed;z-index:16;left:26px;top:50%;transform:translateY(-50%);
+    width:196px;max-height:70vh;overflow:auto;padding:16px 12px;
+    background:var(--panel);border:1px solid rgba(200,162,74,.35);border-radius:10px;
+    backdrop-filter:blur(8px);transition:.3s;}
+  #listPanel h3{font-size:13px;letter-spacing:2px;color:var(--gold);
+    padding:0 8px 10px;border-bottom:1px solid rgba(200,162,74,.25);margin-bottom:6px;}
+  #listPanel button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;
+    color:#e6dbc2;background:transparent;border:0;padding:8px;border-radius:6px;cursor:pointer;
+    line-height:1.4;}
+  #listPanel button:hover{background:rgba(200,162,74,.18);color:#fff;}
+  #listPanel button .i{color:var(--gold);font-weight:700;margin-right:6px;}
+  #listPanel.collapsed{transform:translateY(-50%) translateX(calc(-100% - 30px));}
+  .list-toggle{position:fixed;z-index:16;left:26px;top:88px;font:inherit;font-size:12px;
+    padding:6px 12px;border-radius:20px;cursor:pointer;color:#efe4cb;
+    background:var(--panel);border:1px solid rgba(200,162,74,.35);}
+  /* 方位指示 */
+  #compass{position:fixed;z-index:9;right:28px;bottom:26px;width:64px;height:64px;
+    pointer-events:none;opacity:.9;}
+  #compass .ring2{fill:rgba(20,16,12,.6);stroke:rgba(200,162,74,.6);stroke-width:2;}
+  #compass .needle{fill:var(--gold);}
+  #compass text{fill:#efe4cb;font-size:9px;font-family:sans-serif;}
+  .foot-tip{position:fixed;z-index:9;left:26px;bottom:26px;font-size:11.5px;
+    color:rgba(245,239,226,.6);letter-spacing:.5px;pointer-events:none;}
+  @media (max-width:720px){
+    h1{font-size:17px}.hint-top{display:none}
+    #listPanel{display:none}.list-toggle{display:none}
+    #card{right:12px;left:12px;width:auto;top:auto;bottom:80px;transform:translateY(20px);max-height:52vh;}
+    #card.show{transform:translateY(0);}
+    .toolbar{bottom:12px;gap:5px;padding:7px 9px;flex-wrap:wrap;justify-content:center;width:96vw;}
+    .toolbar button{font-size:12px;padding:7px 10px;}
+    #compass,.foot-tip{display:none;}
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="vignette"></div>
+
+  <header>
+    <div class="title-wrap">
+      <div class="kicker">高一语文 · 必修上册 · 统编版</div>
+      <h1>我与地坛<span class="seal">VR 全景</span></h1>
+    </div>
+    <div class="hint-top">史铁生 ｜ 在荒芜与宁静中，读懂生命与母爱<br>拖拽旋转 · 滚轮缩放 · 点击光点看知识点</div>
+  </header>
+
+  <div id="loading">
+    <div class="ring"></div>
+    <p>正在铺开地坛的秋色…</p>
+    <div class="sub">360° 全景漫游课件 · 加载中</div>
+  </div>
+
+  <button class="list-toggle" id="listToggle">知识点清单 ▸</button>
+  <div id="listPanel">
+    <h3>知识点导航</h3>
+    <div id="listItems"></div>
+  </div>
+
+  <div id="card">
+    <button class="card-close" id="cardClose" aria-label="关闭">×</button>
+    <div class="card-head">
+      <span class="card-tag" id="cardTag"></span>
+      <h2 id="cardTitle"></h2>
+    </div>
+    <div class="card-body" id="cardBody"></div>
+  </div>
+
+  <div class="toolbar">
+    <button id="btnTour">▷ 自动巡游</button>
+    <div class="sep"></div>
+    <button id="btnReset">⌂ 回到起点</button>
+    <button id="btnZoomIn">＋ 放大</button>
+    <button id="btnZoomOut">－ 缩小</button>
+    <div class="sep"></div>
+    <button id="btnFullscreen">⛶ 全屏</button>
+  </div>
+
+  <div class="foot-tip">鼠标拖拽 / 单指滑动：旋转视角　·　滚轮 / 双指捏合：缩放　·　方向键：微调　·　ESC：关闭弹窗</div>
+  <svg id="compass" viewBox="0 0 64 64">
+    <circle class="ring2" cx="32" cy="32" r="28"/>
+    <g id="needleGroup"><polygon class="needle" points="32,10 27,34 32,29 37,34"/></g>
+    <text x="30" y="9">N</text>
+  </svg>
+
+  <!-- Three.js 与图片数据均使用相对路径；panorama-data.js 为 file:// 下的 CORS 兜底 -->
+  <script src="assets/three.min.js"></script>
+  <script src="assets/panorama-data.js"></script>
+  <script>
+  (function(){
+    'use strict';
+    // ===== 知识点数据（紧扣《我与地坛》文本）=====
+    var SPOTS = [
+      { id:'altar', dir:[-0.7790,-0.3420,0.5255], label:'方泽坛·古祭坛', tag:'核心意象',
+        title:'祭坛：生生不息的见证',
+        body:'地坛本是明清皇帝祭地的方泽坛。史铁生数十年间摇着轮椅而来，在"荒芜但并不衰败"的古园中，看祭坛"石门中的落日"，把"地上的每一个坎坷"都映照得灿烂。祭坛的寂静，成了他思考生死的起点。',
+        quote:'"祭坛石门中的落日，寂静的光辉平铺的一刻，地上的每一个坎坷都被映照得灿烂。"',
+        note:'提示：抓住"荒芜"与"不衰败"的对照——外在的荒凉里，涌动着旺盛的生命。' },
+      { id:'cypress', dir:[0.4683,0.0698,-0.8808], label:'老柏树·岁月', tag:'景物描写',
+        title:'老柏树：脊髓般站立的生命',
+        body:'文中写"那儿有几棵老柏树"，还有"苍黑的古柏"。柏树在荒园里沉默地站了几百年，见证王朝的兴废，也陪伴着轮椅上的青年。作者以树的苍劲、坚忍，映照自己从绝望走向从容的心路。',
+        quote:'"那儿有几棵老柏树……它们在不屈地站着，像一个个站得笔直的战士。"',
+        note:'提示：景物描写服务于"我"的心境变化，景即情、情即景。' },
+      { id:'redwall', dir:[0.9131,-0.1736,0.3689], label:'红墙·围墙之外', tag:'空间对照',
+        title:'一墙之隔：园内与园外',
+        body:'地坛的朱红大门与高墙，隔开了喧嚣的尘世。"我"在最狂妄的年纪忽地双腿瘫痪，找不到出路，便逃进这园子。围墙之内是宁静与沉思，围墙之外是母亲"寸步不离"的担忧与牵挂。',
+        quote:'"在满园弥漫的沉静光芒中，一个人更容易看到时间，并看见自己的身影。"',
+        note:'提示：思考"逃"进地坛的双重含义——既是躲避，也是寻找。' },
+      { id:'sky', dir:[-0.4695,0.8829,0.0000], label:'落日·时间', tag:'生命哲思',
+        title:'落日：向死而生的从容',
+        body:'作者在地坛里，看太阳"每一时辰都在一次毁灭中又重生"，终于想通了死："死是一件不必急于求成的事，死是一个必然会降临的节日。"既然死亡终会到来，活着便可以从容地、属于自己的活。',
+        quote:'"死是一件不必急于求成的事，死是一个必然会降临的节日。"',
+        note:'提示：这是全文最重要的生命顿悟——由"怕死"到"等死"，再到"好好活"。' },
+      { id:'path', dir:[-0.0761,-0.8988,0.4317], label:'小径·轮椅辙印', tag:'叙事线索',
+        title:'车辙：母与子的双重足迹',
+        body:'"我"摇着轮椅在园中蹈达，每一条小径都压过车轮的印痕。而母亲，曾"惊慌急迫地"在园中四处寻找儿子，"步履茫然又急迫"。车辙与脚印，是文章下半部分最动人的明暗两条线索。',
+        quote:'"这园中不单是处处都有过我的车辙，有过我的车辙的地方也都有过母亲的脚印。"',
+        note:'提示：车辙与脚印的重合，是"我"对母亲迟到理解后的愧疚与怀念。' },
+      { id:'corridor', dir:[-0.5470,-0.2079,-0.8109], label:'回廊·四季', tag:'景物描写',
+        title:'四季轮回：在等待中活着',
+        body:'作者以工笔细描园中四季：春天"小虫"如一朵小雾停在半空；夏天"露水"在草叶上滚动；秋天"落叶"或飘或坠；冬天"雪地"里树枝"咔嚓"折断。万物各按其时，催促人"好好活"。',
+        quote:'"蜂儿如一朵小雾稳稳地停在半空；蚂蚁摇头晃脑捋着触须……"',
+        note:'提示：体会细微生命带来的震撼——正因为微小，才更见"活着"的顽强。' },
+      { id:'shadowtree', dir:[0.4317,0.1736,0.8851], label:'树影·母亲', tag:'情感高潮',
+        title:'母亲：毫不张扬的爱',
+        body:'母亲知道儿子心里苦闷，"知道不该阻止他出去走走"，却又"担心他在那荒僻的园子里想些什么"。她默默承受瘫痪儿子的坏脾气，把担忧藏在目送里，直至猝然离世，留给儿子"子欲养而亲不待"的永痛。',
+        quote:'"她艰难的命运，坚忍的意志和毫不张扬的爱，随光阴流转，在我的印象中愈加鲜明深刻。"',
+        note:'提示："毫不张扬"四字是理解母亲形象的关键——爱在沉默中更显深沉。' },
+      { id:'summary', dir:[0.8576,-0.5000,-0.1205], label:'课堂小结', tag:'全文主旨',
+        title:'总结：地坛在我',
+        body:'全文由"我与地坛"写起，归于"母亲"。地坛给了"我"活下去的勇气——在荒芜中看见生机，在时间中领悟生死；母亲给了"我"穿透苦难的力量——她以坚忍的爱，教会儿子如何面对命运。多年后，作者写道："我已不在地坛，地坛在我。"',
+        quote:'"我已不在地坛，地坛在我。"',
+        note:'课堂小结：苦难不是来打败人的，而是让人在承受中，长出新的生命。' }
+    ];
+
+    // ===== 场景初始化 =====
+    var canvas = document.getElementById('scene');
+    var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 1, 1100);
+
+    var sphereGeo = new THREE.SphereGeometry(500, 72, 48);
+    sphereGeo.scale(-1, 1, 1); // 从球内侧观看
+    var sphereMat = new THREE.MeshBasicMaterial({color:0x888888});
+    var sphere = new THREE.Mesh(sphereGeo, sphereMat);
+    scene.add(sphere);
+
+    // 热点标记（3D 小光球，用于视锥裁剪判断；DOM 光点负责交互）
+    var markerGeo = new THREE.SphereGeometry(4, 10, 10);
+    var markerMat = new THREE.MeshBasicMaterial({color:0xf2e4b8});
+    SPOTS.forEach(function(s){
+      var v = new THREE.Vector3(s.dir[0],s.dir[1],s.dir[2]).normalize().multiplyScalar(480);
+      var m = new THREE.Mesh(markerGeo, markerMat);
+      m.position.copy(v);
+      scene.add(m);
+      s.marker = m;
+      s.world = v;
+    });
+
+    // ===== 视角控制：经纬式 =====
+    var lon = 146, lat = -20; // 初始朝向祭坛
+    var targetLon = lon, targetLat = lat;
+    var fov = 72, targetFov = 72;
+    var autoTour = false;
+    var lastTime = performance.now();
+
+    function updateCamera(){
+      var phi = THREE.MathUtils.degToRad(90 - lat);
+      var theta = THREE.MathUtils.degToRad(lon);
+      var target = new THREE.Vector3(
+        500 * Math.sin(phi) * Math.cos(theta),
+        500 * Math.cos(phi),
+        500 * Math.sin(phi) * Math.sin(theta)
+      );
+      camera.lookAt(target);
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    // 说明：本控制采用 lon=方位、lat=仰角；与贴图方向一致性在下方的 dirToLonLat 中处理
+    function dirToLonLat(d){
+      var v = new THREE.Vector3(d[0],d[1],d[2]).normalize();
+      // 与 updateCamera 中的 target 公式互逆
+      var lat2 = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(v.y,-1,1)));
+      var lon2 = THREE.MathUtils.radToDeg(Math.atan2(v.z, v.x));
+      return {lon:lon2, lat:lat2};
+    }
+
+    // ===== 鼠标 / 触摸拖拽 =====
+    var dragging=false, lastX=0, lastY=0, moved=false;
+    canvas.addEventListener('pointerdown', function(e){
+      dragging=true; moved=false; lastX=e.clientX; lastY=e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add('grabbing');
+      autoTour=false; document.getElementById('btnTour').classList.remove('active');
+    });
+    canvas.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var dx=e.clientX-lastX, dy=e.clientY-lastY;
+      if(Math.abs(dx)+Math.abs(dy)>2) moved=true;
+      // 拖拽方向：向右拖 → 视角左转（lon 减小）
+      targetLon -= dx * 0.12;
+      targetLat += dy * 0.12;
+      targetLat = THREE.MathUtils.clamp(targetLat, -85, 85);
+      lastX=e.clientX; lastY=e.clientY;
+    });
+    function endDrag(e){
+      if(!dragging) return;
+      dragging=false; canvas.classList.remove('grabbing');
+      try{ canvas.releasePointerCapture(e.pointerId); }catch(err){}
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('wheel', function(e){
+      e.preventDefault();
+      targetFov = THREE.MathUtils.clamp(targetFov + e.deltaY*0.04, 34, 92);
+    }, {passive:false});
+
+    // 触摸双指捏合缩放
+    var pinchDist=0;
+    canvas.addEventListener('touchstart', function(e){
+      if(e.touches.length===2){
+        pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,
+                             e.touches[0].clientY-e.touches[1].clientY);
+      }
+    },{passive:true});
+    canvas.addEventListener('touchmove', function(e){
+      if(e.touches.length===2 && pinchDist){
+        var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,
+                         e.touches[0].clientY-e.touches[1].clientY);
+        targetFov = THREE.MathUtils.clamp(targetFov + (pinchDist-d)*0.08, 34, 92);
+        pinchDist=d;
+      }
+    },{passive:true});
+
+    // ===== 热点 DOM 与投影 =====
+    var spotEls=[];
+    SPOTS.forEach(function(s, idx){
+      var el=document.createElement('div');
+      el.className='hotspot';
+      el.innerHTML='<div class="pulse"></div><div class="dot"></div>'+
+                   '<div class="num">'+(idx+1)+'</div>'+
+                   '<div class="label">'+s.label+'</div>';
+      el.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var ll=dirToLonLat(s.dir);
+        targetLon=ll.lon; targetLat=ll.lat;
+        openCard(s);
+      });
+      document.body.appendChild(el);
+      s.el=el; spotEls.push(el);
+    });
+
+    var projV=new THREE.Vector3();
+    function updateHotspots(){
+      SPOTS.forEach(function(s){
+        projV.copy(s.world).project(camera);
+        // 判断是否在相机前方：投影后 z<1 且点在视线前方
+        var inFront = projV.z < 1 && projV.z > -1;
+        // 用世界向量与相机视线方向点积更稳妥
+        var look=new THREE.Vector3(); camera.getWorldDirection(look);
+        var ahead = look.dot(s.world.clone().normalize()) > 0.12;
+        if(!inFront || !ahead){ s.el.classList.add('hidden'); return; }
+        var x=(projV.x*0.5+0.5)*window.innerWidth;
+        var y=(-projV.y*0.5+0.5)*window.innerHeight;
+        if(x<0||x>window.innerWidth||y<0||y>window.innerHeight){ s.el.classList.add('hidden'); return; }
+        s.el.classList.remove('hidden');
+        s.el.style.left=x+'px'; s.el.style.top=y+'px';
+      });
+    }
+
+    // ===== 弹窗 =====
+    var card=document.getElementById('card');
+    function openCard(s){
+      document.getElementById('cardTag').textContent=s.tag;
+      document.getElementById('cardTitle').textContent=s.title;
+      document.getElementById('cardBody').innerHTML=
+        '<p>'+s.body+'</p><span class="quote">'+s.quote+'</span>'+
+        '<p class="note">'+s.note+'</p>';
+      card.classList.add('show');
+    }
+    function closeCard(){ card.classList.remove('show'); }
+    document.getElementById('cardClose').addEventListener('click', closeCard);
+
+    // ===== 知识点清单 =====
+    var listBox=document.getElementById('listItems');
+    SPOTS.forEach(function(s,idx){
+      var b=document.createElement('button');
+      b.innerHTML='<span class="i">'+(idx+1)+'.</span>'+s.label;
+      b.addEventListener('click', function(){
+        var ll=dirToLonLat(s.dir);
+        targetLon=ll.lon; targetLat=ll.lat;
+        openCard(s);
+      });
+      listBox.appendChild(b);
+    });
+    document.getElementById('listToggle').addEventListener('click', function(){
+      var p=document.getElementById('listPanel');
+      p.classList.toggle('collapsed');
+      this.textContent = p.classList.contains('collapsed')?'知识点清单 ▸':'知识点清单 ◂';
+    });
+
+    // ===== 工具条 =====
+    var btnTour=document.getElementById('btnTour');
+    btnTour.addEventListener('click', function(){
+      autoTour=!autoTour;
+      btnTour.classList.toggle('active', autoTour);
+      btnTour.textContent = autoTour?'❚❚ 暂停巡游':'▷ 自动巡游';
+    });
+    document.getElementById('btnReset').addEventListener('click', function(){
+      targetLon=146; targetLat=-20; targetFov=72; closeCard();
+    });
+    document.getElementById('btnZoomIn').addEventListener('click', function(){
+      targetFov=THREE.MathUtils.clamp(targetFov-10,34,92);
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', function(){
+      targetFov=THREE.MathUtils.clamp(targetFov+10,34,92);
+    });
+    document.getElementById('btnFullscreen').addEventListener('click', function(){
+      if(!document.fullscreenElement){
+        var el=document.documentElement;
+        if(el.requestFullscreen) el.requestFullscreen();
+        else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      }else{
+        if(document.exitFullscreen) document.exitFullscreen();
+        else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    });
+    window.addEventListener('keydown', function(e){
+      if(e.key==='Escape'){ closeCard(); }
+      else if(e.key==='ArrowLeft'){ targetLon-=6; }
+      else if(e.key==='ArrowRight'){ targetLon+=6; }
+      else if(e.key==='ArrowUp'){ targetLat=THREE.MathUtils.clamp(targetLat+6,-85,85); }
+      else if(e.key==='ArrowDown'){ targetLat=THREE.MathUtils.clamp(targetLat-6,-85,85); }
+      else if(e.key==='+'||e.key==='='){ targetFov=THREE.MathUtils.clamp(targetFov-6,34,92); }
+      else if(e.key==='-'){ targetFov=THREE.MathUtils.clamp(targetFov+6,34,92); }
+    });
+
+    // 方位罗盘
+    var needle=document.getElementById('needleGroup');
+    function updateCompass(){
+      needle.setAttribute('transform','rotate('+(-lon)+' 32 32)');
+    }
+
+    window.addEventListener('resize', function(){
+      camera.aspect=window.innerWidth/window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    });
+
+    // ===== 纹理加载 =====
+    // 全景图以 data URI 形式存于相对路径脚本 assets/panorama-data.js。
+    // 这样 file:// 直接打开（希沃/本地双击）不会触发浏览器对本地图片的 CORS 拦截，
+    // 同时全部资源均为相对路径、可离线拷贝，无需任何本地服务器。
+    function applyTexture(tex){
+      sphereMat.map = tex;
+      sphereMat.color.setHex(0xffffff);
+      sphereMat.needsUpdate = true;
+      document.getElementById('loading').classList.add('hide');
+    }
+    function loadPanorama(){
+      if(window.DITAN_PANORAMA_DATA){
+        new THREE.TextureLoader().load(window.DITAN_PANORAMA_DATA, applyTexture, undefined, function(){
+          document.querySelector('#loading p').textContent='图片加载失败，请检查 assets/panorama-data.js';
+        });
+      }else{
+        document.querySelector('#loading p').textContent='图片资源缺失：assets/panorama-data.js';
+      }
+    }
+    loadPanorama();
+
+    // ===== 渲染循环 =====
+    function animate(now){
+      requestAnimationFrame(animate);
+      var dt=Math.min((now-lastTime)/1000,0.1); lastTime=now;
+      if(autoTour){ targetLon += dt*3.2; }
+      // 平滑插值
+      lon += (targetLon-lon)*0.12;
+      lat += (targetLat-lat)*0.12;
+      fov += (targetFov-fov)*0.12;
+      updateCamera();
+      updateHotspots();
+      updateCompass();
+      renderer.render(scene,camera);
+    }
+    updateCamera();
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
